@@ -34,10 +34,9 @@ const CHECK_H: i32 = 24;
 const FOOTER_Y: i32 = 276;
 const FOOTER_H: i32 = 60;
 const HEIGHT: i32 = FOOTER_Y + FOOTER_H;
+/// The narrowest Close can be (it widens for longer text).
 const BUTTON_W: i32 = 100;
 const BUTTON_H: i32 = 32;
-/// Where a switch's label starts, from the switch's left edge (see `widgets::draw_switch`).
-const SWITCH_LABEL_X: i32 = 53;
 
 /// The themes, in the order the Theme drop-down lists them, with their text keys.
 const THEMES: [(Theme, &str); 3] = [(Theme::System, "settings.theme_system"), (Theme::Light, "settings.theme_light"), (Theme::Dark, "settings.theme_dark")];
@@ -118,12 +117,10 @@ fn create_controls(h: HWND, f: &Fonts) -> Controls {
         notify_hint: {
             let hint = ui::child(h, "STATIC", "", SS_NOPREFIX, 0, 0, f.small);
             theme::set_surface(hint, Surface::Window, true);
-            p(hint, PAD + SWITCH_LABEL_X, 232, CONTENT_W - SWITCH_LABEL_X, 34)
+            p(hint, PAD + widgets::SWITCH_LABEL_X, 232, CONTENT_W - widgets::SWITCH_LABEL_X, 34)
         },
-        close: {
-            let by = FOOTER_Y + (FOOTER_H - BUTTON_H) / 2;
-            p(widgets::button(h, "", IDCANCEL, None, f, Surface::Layer), WIDTH - PAD - BUTTON_W, by, BUTTON_W, BUTTON_H)
-        },
+        // Placed by `show_texts`, since its width follows its text.
+        close: widgets::button(h, "", IDCANCEL, None, f, Surface::Layer),
     }
 }
 
@@ -197,7 +194,15 @@ impl Settings {
         ui::set_text(c.notify, t("settings.notify"));
         ui::set_text(c.notify_hint, t("settings.notify_hint"));
         ui::set_text(c.close, t("common.close"));
+        self.place_close();
         theme::repaint(self.hwnd);
+    }
+
+    /// Close, at the right of the footer, as wide as its text needs.
+    fn place_close(&self) {
+        let s = |v: i32| ui::scale(v, ui::dpi_of(self.hwnd));
+        let w = widgets::natural_width(self.c.close).max(BUTTON_W);
+        ui::place(self.c.close, s(WIDTH - PAD - w), s(FOOTER_Y + (FOOTER_H - BUTTON_H) / 2), s(w), s(BUTTON_H));
     }
 
     fn choose_language(&mut self) {

@@ -38,7 +38,7 @@ const SUMMARY_H: i32 = 40;
 const FOOTER_Y: i32 = SUMMARY_Y + SUMMARY_H + 18;
 const FOOTER_H: i32 = 60;
 const HEIGHT: i32 = FOOTER_Y + FOOTER_H;
-/// Save and Cancel.
+/// The narrowest Save and Cancel can be (they widen for longer text).
 const BUTTON_W: i32 = 100;
 const BUTTON_H: i32 = 32;
 /// The up and down buttons beside the inputs.
@@ -147,12 +147,16 @@ fn create_controls(h: HWND, f: &Rc<Fonts>, initial: Hotkey) -> (Controls, Frames
     p(arrow(ID_UP, widgets::ICON_UP), arrow_x, INPUTS_Y + 10, ARROW_W, BUTTON_H);
     p(arrow(ID_DOWN, widgets::ICON_DOWN), arrow_x, INPUTS_Y + 10 + BUTTON_H + 4, ARROW_W, BUTTON_H);
 
-    p(ui::label(h, t("editor.other_code"), f.normal, Window, true), PAD, CODE_Y + 6, 200, 20);
-    let (code_w, add_w) = (90, 64);
-    let code_frame = r(PAD + CONTENT_W - add_w - 8 - code_w, CODE_Y, code_w, FIELD_H);
+    // "Other input code (hex)", then the code box and Add on the right; Add widens for its text.
+    let code_label = ui::label(h, t("editor.other_code"), f.normal, Window, true);
+    let add = widgets::button(h, t("common.add"), ID_ADD_CODE, None, f, Window);
+    let (code_w, add_w) = (90, widgets::natural_width(add).max(64));
+    let code_x = PAD + CONTENT_W - add_w - 8 - code_w;
+    p(code_label, PAD, CODE_Y + 6, code_x - 8 - PAD, 20);
+    let code_frame = r(code_x, CODE_Y, code_w, FIELD_H);
     let code = TextBox::create(h, ID_CODE, f.normal, f);
     code.place(code_frame, dpi);
-    p(widgets::button(h, t("common.add"), ID_ADD_CODE, None, f, Window), PAD + CONTENT_W - add_w, CODE_Y, add_w, FIELD_H);
+    p(add, PAD + CONTENT_W - add_w, CODE_Y, add_w, FIELD_H);
 
     // What the hotkey will do, on a banner with a keyboard icon.
     let summary_frame = r(PAD, SUMMARY_Y, CONTENT_W, SUMMARY_H);
@@ -161,8 +165,12 @@ fn create_controls(h: HWND, f: &Rc<Fonts>, initial: Hotkey) -> (Controls, Frames
 
     let footer = r(0, FOOTER_Y, WIDTH, FOOTER_H);
     let by = FOOTER_Y + (FOOTER_H - BUTTON_H) / 2;
-    p(widgets::accent_button(h, t("common.save"), IDOK, None, f, Layer), WIDTH - PAD - BUTTON_W - 8 - BUTTON_W, by, BUTTON_W, BUTTON_H);
-    p(widgets::button(h, t("common.cancel"), IDCANCEL, None, f, Layer), WIDTH - PAD - BUTTON_W, by, BUTTON_W, BUTTON_H);
+    // Save and Cancel are the same width: wide enough for the longer of the two.
+    let save = widgets::accent_button(h, t("common.save"), IDOK, None, f, Layer);
+    let cancel = widgets::button(h, t("common.cancel"), IDCANCEL, None, f, Layer);
+    let button_w = widgets::natural_width(save).max(widgets::natural_width(cancel)).max(BUTTON_W);
+    p(save, WIDTH - PAD - button_w - 8 - button_w, by, button_w, BUTTON_H);
+    p(cancel, WIDTH - PAD - button_w, by, button_w, BUTTON_H);
 
     let frames = Frames { hotkey: hotkey_frame, inputs: inputs_frame, code: code_frame, summary: summary_frame, footer };
     (Controls { monitor, inputs, code, summary }, frames)

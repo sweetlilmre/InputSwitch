@@ -55,6 +55,21 @@ thread_local! {
 
 const SUBCLASS_ID: usize = 1;
 
+// Sizes at 96 DPI, shared by the drawing and natural_width.
+/// The space either side of a button's content.
+const BUTTON_PAD: i32 = 16;
+/// An icon on a button, and the gap between it and the text.
+const ICON_W: i32 = 16;
+const ICON_GAP: i32 = 8;
+/// Where a check box's label starts: the box (18, inset by 1) and the gap after it.
+const CHECK_LABEL_X: i32 = 1 + 18 + 8;
+/// Where a switch's label starts: the track (40, inset by 3) and the gap after it.
+pub const SWITCH_LABEL_X: i32 = 3 + 40 + 10;
+/// A drop-down field's padding either side, its chevron, and the gap before the chevron.
+const DROP_DOWN_PAD: i32 = 12;
+const CHEVRON_W: i32 = 16;
+const CHEVRON_GAP: i32 = 8;
+
 fn create(parent: HWND, text: &str, id: i32, kind: Kind, icon: Option<char>, fonts: &Fonts, surface: Surface) -> HWND {
     // BS_NOTIFY: the parent hears when it gets focus (a card panel scrolls it into view).
     let h = super::child(parent, "BUTTON", text, BS_OWNERDRAW | BS_NOTIFY | WS_TABSTOP, 0, id, fonts.normal);
@@ -107,6 +122,24 @@ pub fn set_checked(h: HWND, on: bool) {
         }
     });
     repaint(h);
+}
+
+/// How wide a widget needs to be for its text, at 96 DPI: the text plus its padding, icon, box
+/// or switch. Lay widgets out with at least this: translations can be longer than English.
+pub fn natural_width(h: HWND) -> i32 {
+    let text = super::text_width(h);
+    let Some((kind, icon)) = WIDGETS.with(|w| w.borrow().get(&h).map(|x| (x.kind, x.icon))) else { return text };
+    let icon = match icon {
+        Some(_) if text > 0 => ICON_W + ICON_GAP,
+        Some(_) => ICON_W,
+        None => 0,
+    };
+    match kind {
+        Kind::Standard | Kind::Accent => BUTTON_PAD + icon + text + BUTTON_PAD,
+        Kind::Check => CHECK_LABEL_X + text,
+        Kind::Switch => SWITCH_LABEL_X + text,
+        Kind::DropDown => DROP_DOWN_PAD + text + CHEVRON_GAP + CHEVRON_W + DROP_DOWN_PAD,
+    }
 }
 
 /// Call on BN_CLICKED: a check box or switch flips.
@@ -235,13 +268,13 @@ fn draw_button(l: &Look, p: &Palette, kind: Kind) {
     draw::round_rect(l.hdc, l.r, s(4), fill, border);
 
     if kind == Kind::DropDown {
-        let chevron = RECT { left: l.r.right - s(12 + 16), right: l.r.right - s(12), ..l.r };
+        let chevron = RECT { left: l.r.right - s(DROP_DOWN_PAD + CHEVRON_W), right: l.r.right - s(DROP_DOWN_PAD), ..l.r };
         draw::glyph(l.hdc, if l.checked { ICON_UP } else { ICON_DOWN }, chevron, l.icon_font, fg, DT_CENTER | DT_VCENTER);
-        let label = RECT { left: l.r.left + s(12), right: chevron.left - s(8), ..l.r };
+        let label = RECT { left: l.r.left + s(DROP_DOWN_PAD), right: chevron.left - s(CHEVRON_GAP), ..l.r };
         draw::text(l.hdc, l.text, label, l.font, fg, DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     } else {
-        let icon_w = if l.icon.is_some() { s(16) } else { 0 };
-        let gap = if l.icon.is_some() && !l.text.is_empty() { s(8) } else { 0 };
+        let icon_w = if l.icon.is_some() { s(ICON_W) } else { 0 };
+        let gap = if l.icon.is_some() && !l.text.is_empty() { s(ICON_GAP) } else { 0 };
         let total = icon_w + gap + draw::text_width(l.text, l.font);
         let mut x = l.r.left + (l.r.width() - total).max(0) / 2;
         if let Some(c) = l.icon {
@@ -269,7 +302,7 @@ fn draw_check(l: &Look, p: &Palette) {
         let fill = if l.hot && !l.disabled { p.control_hot } else { p.control };
         draw::round_rect(l.hdc, tick_box, s(4), fill, Some(if l.disabled { p.text_disabled } else { p.text2 }));
     }
-    l.label(p, tick_box.right + s(8));
+    l.label(p, l.r.left + s(CHECK_LABEL_X));
     if l.focused {
         draw::outline(l.hdc, tick_box.inset(-s(1), -s(1)), s(5), p.text);
     }
@@ -291,7 +324,7 @@ fn draw_switch(l: &Look, p: &Palette) {
     let k = s(if l.hot && !l.disabled { 14 } else { 12 });
     let knob_x = if l.checked { track.right - s(4) - k } else { track.left + s(4) };
     draw::round_rect(l.hdc, rect(knob_x, track.top + (track.height() - k) / 2, k, k), k / 2, knob, None);
-    l.label(p, track.right + s(10));
+    l.label(p, l.r.left + s(SWITCH_LABEL_X));
     if l.focused {
         // Kept inside the control: anything outside is clipped (DPI rounding can push it out by a pixel).
         let ring = RECT {

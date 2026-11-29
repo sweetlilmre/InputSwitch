@@ -19,12 +19,6 @@ const EX_STYLE: u32 = WS_EX_CONTROLPARENT;
 
 // Controls.
 const BUTTON_H: i32 = 32;
-/// A button's width beyond its text: its padding, and for a button with an icon, the icon and
-/// the gap after it too.
-const BUTTON_EXTRA: i32 = 32;
-const ICON_BUTTON_EXTRA: i32 = BUTTON_EXTRA + 16 + 8;
-/// A check box's width beyond its label: the box and the gap after it.
-const CHECK_EXTRA: i32 = 18 + 8 + 4;
 const CHECK_H: i32 = 24;
 const LABEL_H: i32 = 20;
 /// A two-line item in the configurations list.
@@ -247,7 +241,7 @@ impl MainWindow {
 
     /// The name box along the top, with its label. Returns the box's frame.
     fn layout_name(&self, left: i32, right: i32) -> RECT {
-        let label_w = self.text_width(self.c.name_label, 0, 40);
+        let label_w = ui::text_width(self.c.name_label).max(40);
         self.place(self.c.name_label, left, 25, label_w, LABEL_H);
         let frame = self.scaled_rect(left + label_w + 4, 12, right - left - label_w - 4, 44);
         self.c.name.place(frame, self.dpi);
@@ -256,7 +250,7 @@ impl MainWindow {
 
     /// The status banner: an icon and the status on the left, "Hotkeys on" on the right.
     fn layout_banner(&self, left: i32, right: i32) -> RECT {
-        let enabled_w = self.text_width(self.c.enabled, CHECK_EXTRA, 130);
+        let enabled_w = (widgets::natural_width(self.c.enabled) + 4).max(130);
         let status_x = left + 16 + 28;
         self.place(self.c.status, status_x, BANNER_Y + 13, right - 16 - enabled_w - 4 - status_x, LABEL_H);
         self.place(self.c.enabled, right - 16 - enabled_w, BANNER_Y + (BANNER_H - CHECK_H) / 2, enabled_w, CHECK_H);
@@ -268,11 +262,11 @@ impl MainWindow {
     fn layout_footer(&self, left: i32, right: i32, h: i32) -> i32 {
         let c = &self.c;
         let bottom = h - 16 - BUTTON_H;
-        let note_w = self.text_width(c.saved_note, 4, 0);
+        let note_w = ui::text_width(c.saved_note) + 4;
         self.place(c.activity, left, bottom - 28, right - left - note_w - 10, LABEL_H);
         self.place(c.saved_note, right - note_w, bottom - 28, note_w, LABEL_H);
-        self.place(c.settings, left, bottom, self.text_width(c.settings, ICON_BUTTON_EXTRA, 120), BUTTON_H);
-        let close_w = self.text_width(c.close, BUTTON_EXTRA, 100);
+        self.place(c.settings, left, bottom, widgets::natural_width(c.settings).max(120), BUTTON_H);
+        let close_w = widgets::natural_width(c.close).max(100);
         self.place(c.close, right - close_w, bottom, close_w, BUTTON_H);
         bottom
     }
@@ -305,7 +299,7 @@ impl MainWindow {
         };
 
         let monitors_h = card_height(c.monitors, top, end - top - gap - HOTKEYS_MIN).max(CARD_HEADER + 60);
-        let button_w = |b: HWND| self.text_width(b, ICON_BUTTON_EXTRA, 110);
+        let button_w = |b: HWND| widgets::natural_width(b).max(110);
         header(top, c.monitors_label, c.monitors_hint, &[(c.detect, button_w(c.detect)), (c.add_connected, button_w(c.add_connected))]);
         self.place(c.monitors, cx, top + CARD_HEADER, cw, monitors_h - CARD_HEADER - CARD_PAD);
 
@@ -321,14 +315,6 @@ impl MainWindow {
     fn place(&self, control: HWND, x: i32, y: i32, w: i32, h: i32) {
         let s = |v: i32| ui::scale(v, self.dpi);
         ui::place(control, s(x), s(y), s(w), s(h));
-    }
-
-    /// How wide `control` needs to be for its text, at 96 DPI: the text, plus `extra` (padding,
-    /// a check box or an icon), and at least `min`. Translations can be longer than English.
-    fn text_width(&self, control: HWND, extra: i32, min: i32) -> i32 {
-        let font = unsafe { SendMessageW(control, WM_GETFONT, 0, 0) } as HFONT;
-        let text = draw::text_width(&ui::get_text(control), font) * 96 / self.dpi as i32;
-        (text + extra + 1).max(min)
     }
 
     /// A rectangle given at 96 DPI, in pixels.

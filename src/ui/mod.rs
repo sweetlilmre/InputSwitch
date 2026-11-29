@@ -275,6 +275,14 @@ pub fn set_text(h: HWND, s: &str) {
     unsafe { SetWindowTextW(h, wide(s).as_ptr()) };
 }
 
+/// The width of a control's text in its own font, at 96 DPI (layouts are written at 96 DPI).
+/// Size controls from this rather than fixing their width: translations can be longer than English.
+pub fn text_width(h: HWND) -> i32 {
+    let font = unsafe { SendMessageW(h, WM_GETFONT, 0, 0) } as HFONT;
+    let dpi = dpi_of(h) as i32;
+    (draw::text_width(&get_text(h), font) * 96 + dpi - 1) / dpi // rounded up, so the text fits
+}
+
 pub fn get_text(h: HWND) -> String {
     unsafe {
         let n = GetWindowTextLengthW(h);
