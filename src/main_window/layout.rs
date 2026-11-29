@@ -19,7 +19,8 @@ const EX_STYLE: u32 = WS_EX_CONTROLPARENT;
 
 // Controls.
 const BUTTON_H: i32 = 32;
-/// A button's width beyond its text: padding, plus an icon and the gap after it.
+/// A button's width beyond its text: its padding, and for a button with an icon, the icon and
+/// the gap after it too.
 const BUTTON_EXTRA: i32 = 32;
 const ICON_BUTTON_EXTRA: i32 = BUTTON_EXTRA + 16 + 8;
 /// A check box's width beyond its label: the box and the gap after it.
@@ -262,7 +263,8 @@ impl MainWindow {
         self.scaled_rect(left, BANNER_Y, right - left, BANNER_H)
     }
 
-    /// The footer: what's happening, then the options and Close. Returns where the buttons start.
+    /// The footer: what's happening and the "saved automatically" note, then Settings and Close.
+    /// Returns where the buttons start.
     fn layout_footer(&self, left: i32, right: i32, h: i32) -> i32 {
         let c = &self.c;
         let bottom = h - 16 - BUTTON_H;
@@ -446,7 +448,7 @@ pub(super) fn draw_profile(dis: &DRAWITEMSTRUCT) {
     let s = |v| ui::scale(v, fonts.dpi);
     let text = lists::lb_text(dis.hwndItem, dis.itemID as usize);
     let (title, subtitle) = text.split_once('\t').unwrap_or((&text, ""));
-    let connected = subtitle.starts_with(t("common.connected"));
+    let connected = dis.itemData != 0; // see MainWindow::mark_connected
 
     draw::fill(hdc, r, p.window);
     let item = r.inset(s(2), s(2));

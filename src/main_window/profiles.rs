@@ -49,6 +49,9 @@ impl MainWindow {
             .and_then(|id| self.config.profiles.iter().position(|p| p.id == id))
             .or((!labels.is_empty()).then_some(0));
         lists::lb_set(self.c.profiles, &labels, self.sel);
+        for i in 0..labels.len() {
+            self.mark_connected(i);
+        }
         self.show_profile();
     }
 
@@ -56,7 +59,13 @@ impl MainWindow {
     pub(super) fn refresh_profile_label(&self) {
         if let Some(i) = self.sel {
             lists::lb_replace(self.c.profiles, i, &self.profile_label(i));
+            self.mark_connected(i);
         }
+    }
+
+    /// Tells draw_profile whether configuration `i` is connected (its icon is then accent coloured).
+    fn mark_connected(&self, i: usize) {
+        unsafe { SendMessageW(self.c.profiles, LB_SETITEMDATA, i, self.is_active(i) as LPARAM) };
     }
 
     /// A configuration was clicked in the list.

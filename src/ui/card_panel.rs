@@ -14,6 +14,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 const CLASS: &str = "ui.CardPanel";
+/// How far a click on a scroll-bar arrow scrolls, at 96 DPI.
+const LINE_SCROLL: i32 = 40;
+/// How far one notch of the mouse wheel scrolls, at 96 DPI.
+const WHEEL_SCROLL: i32 = 48;
+/// What one notch of the mouse wheel reports.
+const WHEEL_DELTA: i32 = 120;
 
 /// What a [`Cards`] implementation gets to work with.
 pub struct Ctx {
@@ -171,6 +177,7 @@ pub fn set_fonts(h: HWND, fonts: &Rc<Fonts>) {
     relayout(h);
 }
 
+/// The theme changed: re-styles the scroll bar and the cards, and repaints.
 pub fn retheme(h: HWND) {
     theme::apply_control(h, theme::ControlKind::ListBox);
     with_panel(h, |p| p.cards.retheme(&p.cx));
@@ -234,7 +241,7 @@ unsafe extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
         }
         WM_SIZE => relayout(h),
         WM_VSCROLL => {
-            let (page, line) = (draw::client_rect(h).height(), s(40));
+            let (page, line) = (draw::client_rect(h).height(), s(LINE_SCROLL));
             let code = loword(w) as u32;
             let thumb = matches!(code, SB_THUMBPOSITION | SB_THUMBTRACK).then(|| thumb_position(h));
             scroll(h, |p| match code {
@@ -249,12 +256,12 @@ unsafe extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
             return 0;
         }
         WM_MOUSEWHEEL => {
-            let notches = (hiword(w) as i16) as i32; // WHEEL_DELTA (120) per notch
-            scroll(h, |p| p.scroll_to(p.scroll - notches * s(48) / 120));
+            let delta = (hiword(w) as i16) as i32;
+            scroll(h, |p| p.scroll_to(p.scroll - delta * s(WHEEL_SCROLL) / WHEEL_DELTA));
             return 0;
         }
         WM_LBUTTONDOWN => {
-            let (x, y) = ((l & 0xFFFF) as i16 as i32, ((l >> 16) & 0xFFFF) as i16 as i32);
+            let (x, y) = super::mouse_point(l);
             if with_panel(h, |p| p.cards.on_click(&p.cx, x, y + p.scroll)) == Some(true) {
                 InvalidateRect(h, core::ptr::null(), 0);
             }

@@ -48,6 +48,7 @@ pub const LBS_NOINTEGRALHEIGHT: u32 = 0x0100;
 pub const LB_ADDSTRING: u32 = 0x0180;
 pub const LB_INSERTSTRING: u32 = 0x0181;
 pub const LB_DELETESTRING: u32 = 0x0182;
+pub const LB_SETITEMDATA: u32 = 0x019A;
 pub const LB_RESETCONTENT: u32 = 0x0184;
 pub const LB_SETCURSEL: u32 = 0x0186;
 pub const LB_GETCURSEL: u32 = 0x0188;

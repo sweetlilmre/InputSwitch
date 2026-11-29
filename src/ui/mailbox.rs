@@ -42,6 +42,7 @@ impl<T> Mailbox<T> {
         self.generation.load(Ordering::Relaxed)
     }
 
+    /// Posts `item` to the window that's open now (dropped if none is).
     pub fn post(&self, item: T) {
         self.post_for(self.generation(), item);
     }

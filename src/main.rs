@@ -1,5 +1,5 @@
 //! InputSwitch: switches monitor inputs over DDC/CI with per-setup hotkeys.
-//! A Rust rewrite with no dependencies beyond the Windows API.
+//! Written in Rust with no dependencies beyond the Windows API.
 
 #![windows_subsystem = "windows"]
 
@@ -31,7 +31,6 @@ fn main() {
     ui::set_app_name(sys::APP_NAME);
     write_panics_to_crash_file();
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let has = |flag: &str| args.iter().any(|a| a.eq_ignore_ascii_case(flag));
     if args.first().is_some_and(|a| a.eq_ignore_ascii_case("--diagnose")) {
         diagnose::run(args.get(1).map(String::as_str));
         return;
@@ -40,13 +39,15 @@ fn main() {
     let icc = INITCOMMONCONTROLSEX { dwSize: core::mem::size_of::<INITCOMMONCONTROLSEX>() as u32, dwICC: ICC_STANDARD_CLASSES };
     unsafe { InitCommonControlsEx(&icc) };
     ui::theme::reload();
+    // Now, so the "already running" message is in the user's language.
     i18n::set_language(&config::load().0.language);
 
     if !claim_single_instance() {
         ui::dialog::alert(0, ui::dialog::Icon::Info, i18n::t("startup.already_running"), i18n::t("startup.already_running_detail"));
         return;
     }
-    std::process::exit(tray::run(has("--settings")));
+    let open_main_window = args.iter().any(|a| a.eq_ignore_ascii_case("--settings"));
+    std::process::exit(tray::run(open_main_window));
 }
 
 /// A windowed app has nowhere to print a panic, so a crash would be silent: write it to

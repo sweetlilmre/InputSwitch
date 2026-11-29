@@ -36,6 +36,8 @@ const FOOTER_H: i32 = 60;
 const HEIGHT: i32 = FOOTER_Y + FOOTER_H;
 const BUTTON_W: i32 = 100;
 const BUTTON_H: i32 = 32;
+/// Where a switch's label starts, from the switch's left edge (see `widgets::draw_switch`).
+const SWITCH_LABEL_X: i32 = 53;
 
 /// The themes, in the order the Theme drop-down lists them, with their text keys.
 const THEMES: [(Theme, &str); 3] = [(Theme::System, "settings.theme_system"), (Theme::Light, "settings.theme_light"), (Theme::Dark, "settings.theme_dark")];
@@ -78,8 +80,7 @@ pub fn run(owner: HWND, dpi: u32, config: &AppConfig, on_change: &mut dyn FnMut(
     let c = create_controls(hwnd, &fonts);
     widgets::set_checked(c.startup, sys::startup_enabled());
     widgets::set_checked(c.notify, config.show_notifications);
-    let language = LANGUAGES.iter().find(|l| l.code == i18n::language()).map_or(i18n::DEFAULT, |l| l.code);
-    STATE.with(|s| s.set(Settings { hwnd, c, language, theme: config.theme, changes: Vec::new(), done: false }));
+    STATE.with(|s| s.set(Settings { hwnd, c, language: i18n::language(), theme: config.theme, changes: Vec::new(), done: false }));
     with(|s| s.show_texts());
 
     // Changes are handed over between messages, while the dialog's state isn't lent out.
@@ -113,10 +114,11 @@ fn create_controls(h: HWND, f: &Fonts) -> Controls {
         theme: p(ui::drop_down::create(h, "", ID_THEME, f, Surface::Window), PAD, 116, CONTENT_W, FIELD_H),
         startup: switch(ID_STARTUP, 172),
         notify: switch(ID_NOTIFY, 206),
+        // Under the switch's label (past the track), two lines high.
         notify_hint: {
             let hint = ui::child(h, "STATIC", "", SS_NOPREFIX, 0, 0, f.small);
             theme::set_surface(hint, Surface::Window, true);
-            p(hint, PAD + 53, 232, CONTENT_W - 53, 34)
+            p(hint, PAD + SWITCH_LABEL_X, 232, CONTENT_W - SWITCH_LABEL_X, 34)
         },
         close: {
             let by = FOOTER_Y + (FOOTER_H - BUTTON_H) / 2;

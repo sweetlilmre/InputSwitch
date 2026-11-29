@@ -109,6 +109,7 @@ pub const SW_RESTORE: i32 = 9;
 pub const SWP_NOMOVE: u32 = 0x0002;
 pub const SWP_NOZORDER: u32 = 0x0004;
 pub const SWP_NOACTIVATE: u32 = 0x0010;
+pub const GA_ROOT: u32 = 2;
 pub const COLOR_BTNFACE: isize = 15;
 pub const IDC_ARROW: usize = 32512;
 pub const SM_CXSMICON: i32 = 49;

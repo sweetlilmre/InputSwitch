@@ -7,6 +7,7 @@ use crate::ui::card_panel::{self, Cards, Ctx};
 use crate::ui::draw::{self, rect, RectExt};
 use crate::ui::theme::{self, Surface};
 use crate::ui::{self, widgets};
+use super::{card_row, MAX_CARDS};
 
 /// What one card shows.
 #[derive(Clone, PartialEq)]
@@ -27,14 +28,13 @@ pub enum Action {
 const TEST_ID: i32 = 3000;
 const EDIT_ID: i32 = 3500;
 const REMOVE_ID: i32 = 4000;
-const MAX_ROWS: usize = 500;
 
 /// Recognises a card button's click.
 pub fn action(id: i32, code: u16) -> Option<Action> {
     if code != BN_CLICKED {
         return None;
     }
-    let row = |base: i32| (base..base + MAX_ROWS as i32).contains(&id).then(|| (id - base) as usize);
+    let row = |base| card_row(id, base);
     row(TEST_ID).map(Action::Test).or_else(|| row(EDIT_ID).map(Action::Edit)).or_else(|| row(REMOVE_ID).map(Action::Remove))
 }
 
@@ -67,7 +67,6 @@ const BUTTON_GAP: i32 = 4;
 const EMPTY_TOP: i32 = 16;
 const EMPTY_H: i32 = 20;
 
-
 struct Card {
     row: Row,
     /// Test, Edit, Delete.
@@ -93,7 +92,7 @@ impl HotkeyCards {
         for b in self.cards.drain(..).flat_map(|c| c.buttons) {
             unsafe { DestroyWindow(b) };
         }
-        for (i, row) in rows.into_iter().take(MAX_ROWS).enumerate() {
+        for (i, row) in rows.into_iter().take(MAX_CARDS).enumerate() {
             let button = |base: i32, icon| widgets::button(cx.panel, "", base + i as i32, Some(icon), &cx.fonts, Surface::Row);
             let buttons = [button(TEST_ID, widgets::ICON_PLAY), button(EDIT_ID, widgets::ICON_EDIT), button(REMOVE_ID, widgets::ICON_DELETE)];
             self.cards.push(Card { row, buttons, rect: RECT::default() });

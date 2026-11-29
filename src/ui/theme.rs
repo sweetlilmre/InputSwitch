@@ -196,7 +196,12 @@ pub fn reload() -> bool {
 
 /// A uxtheme function exported only by ordinal.
 unsafe fn uxtheme<F: Copy>(ordinal: usize) -> Option<F> {
-    let module = LoadLibraryW(wide("uxtheme.dll").as_ptr());
+    // Already loaded (the common controls use it), so this normally just finds it.
+    let name = wide("uxtheme.dll");
+    let mut module = GetModuleHandleW(name.as_ptr());
+    if module == 0 {
+        module = LoadLibraryW(name.as_ptr());
+    }
     if module == 0 {
         return None;
     }

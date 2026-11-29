@@ -31,11 +31,13 @@ pub fn run_binding(inputs: &[u8], m: &MonitorInfo) -> Result<u8, String> {
         // Reading the current input and switching happen in one conversation with the monitor,
         // so two quick presses can't both read the same input and switch to the same next one.
         _ => {
-            let switched = ddc::with_monitor(m, |p| {
+            let attempt = ddc::with_monitor(m, |p| {
                 let next = next_input(inputs, current(m, p));
-                p.set_input(next).then_some(next)
+                Some((next, p.set_input(next)))
             });
-            finish(m, switched, inputs[0])
+            // If the monitor couldn't be reached at all, the first input is as good a name as any.
+            let attempted = attempt.map_or(inputs[0], |(next, _)| next);
+            finish(m, attempt.and_then(|(next, ok)| ok.then_some(next)), attempted)
         }
     }
 }

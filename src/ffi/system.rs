@@ -49,5 +49,5 @@ extern "system" {
     pub fn GetLastError() -> u32;
     pub fn GetSystemTime(t: *mut SYSTEMTIME);
     pub fn LoadLibraryW(name: *const u16) -> HINSTANCE;
-    pub fn GetProcAddress(module: HINSTANCE, name: *const u8) -> *const core::ffi::c_void;
+    pub fn GetProcAddress(module: HINSTANCE, name: *const u8) -> *const c_void;
 }

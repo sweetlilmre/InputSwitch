@@ -41,6 +41,12 @@ pub fn dpi_of(h: HWND) -> u32 {
     unsafe { GetDpiForWindow(h) }.max(96)
 }
 
+/// The cursor position in a mouse message's `lParam`, in client pixels. Signed: with the mouse
+/// captured, a point left of or above the window is negative.
+pub fn mouse_point(l: LPARAM) -> (i32, i32) {
+    (loword(l as usize) as i16 as i32, hiword(l as usize) as i16 as i32)
+}
+
 // ------------------------------------------------------------------------------------------ window state
 
 /// A window's state, kept in a thread-local and lent out for one message at a time.
@@ -232,13 +238,14 @@ fn class_name(h: HWND) -> String {
 
 // ------------------------------------------------------------------------------------------ controls
 
+/// A visible child control of window class `class`, in `font`. It's placed later, with [`place`].
 pub fn child(parent: HWND, class: &str, text: &str, style: u32, ex: u32, id: i32, font: HFONT) -> HWND {
-    unsafe {
-        let h = CreateWindowExW(ex, wide(class).as_ptr(), wide(text).as_ptr(), WS_CHILD | WS_VISIBLE | style,
-            0, 0, 10, 10, parent, id as isize, hinstance(), null());
-        SendMessageW(h, WM_SETFONT, font as usize, 1);
-        h
-    }
+    let h = unsafe {
+        CreateWindowExW(ex, wide(class).as_ptr(), wide(text).as_ptr(), WS_CHILD | WS_VISIBLE | style,
+            0, 0, 10, 10, parent, id as isize, hinstance(), null())
+    };
+    set_font(h, font);
+    h
 }
 
 /// A label on `surface`, in primary or secondary (greyer) text; it ends in "…" if cut off.
@@ -255,6 +262,7 @@ pub fn edit(parent: HWND, id: i32, font: HFONT) -> HWND {
     h
 }
 
+/// Moves and sizes a control, in pixels (a negative size counts as 0).
 pub fn place(h: HWND, x: i32, y: i32, w: i32, height: i32) {
     unsafe { SetWindowPos(h, 0, x, y, w.max(0), height.max(0), SWP_NOZORDER | SWP_NOACTIVATE) };
 }
@@ -276,6 +284,7 @@ pub fn get_text(h: HWND) -> String {
     }
 }
 
+/// Sets a control's font and redraws it.
 pub fn set_font(h: HWND, font: HFONT) {
     unsafe { SendMessageW(h, WM_SETFONT, font as usize, 1) };
 }

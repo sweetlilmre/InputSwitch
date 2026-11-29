@@ -20,7 +20,6 @@ pub const WM_SYSKEYDOWN: u32 = 0x0104;
 pub const WM_SYSKEYUP: u32 = 0x0105;
 pub const WM_KEYLAST: u32 = 0x0109;
 pub const WH_KEYBOARD_LL: i32 = 13;
-pub const GA_ROOT: u32 = 2;
 pub const VK_BACK: u16 = 0x08;
 pub const VK_TAB: u16 = 0x09;
 pub const VK_RETURN: u16 = 0x0D;

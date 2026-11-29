@@ -64,14 +64,17 @@ pub fn copy_wide(dst: &mut [u16], s: &str) {
     dst[i] = 0;
 }
 
+/// The low 16 bits of a message parameter.
 pub fn loword(x: usize) -> u16 {
     (x & 0xFFFF) as u16
 }
 
+/// Bits 16 to 31 of a message parameter.
 pub fn hiword(x: usize) -> u16 {
     ((x >> 16) & 0xFFFF) as u16
 }
 
+/// This exe's module handle.
 pub fn hinstance() -> HINSTANCE {
     unsafe { GetModuleHandleW(core::ptr::null()) }
 }

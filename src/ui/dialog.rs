@@ -1,5 +1,6 @@
-//! Themed message boxes in the style of a Windows 11 content dialog: an icon badge, a heading, a sentence of detail, and equal-width buttons named
-//! after what they do, on a footer band. (`TaskDialog` can't follow dark mode.)
+//! Themed message boxes in the style of a Windows 11 content dialog: an icon badge, a heading,
+//! a sentence of detail, and equal-width buttons named after what they do, on a footer band.
+//! (`TaskDialog` can't follow dark mode.)
 
 use super::draw::{self, rect};
 use super::theme::{self, Surface};
@@ -14,7 +15,13 @@ const WIDTH: i32 = 460;
 const PAD: i32 = 24;
 const TOP: i32 = 20;
 const BADGE: i32 = 40;
+/// A little lower than the heading, to line up with its first line.
+const BADGE_Y: i32 = TOP + 2;
 const BADGE_GAP: i32 = 16;
+/// Between the heading and the message.
+const HEADING_GAP: i32 = 8;
+/// Between the text (or badge) and the footer.
+const BODY_GAP: i32 = 24;
 const FOOTER: i32 = 64;
 const BUTTON_H: i32 = 32;
 const BUTTON_GAP: i32 = 8;
@@ -81,9 +88,10 @@ pub fn show(owner: HWND, icon: Icon, heading: &str, message: &str, buttons: &[&s
     let s = |v| super::scale(v, dpi);
     let text_w = s(WIDTH - PAD - BADGE - BADGE_GAP - PAD);
     let text_h = draw::text_height(heading, fonts.heading, text_w)
-        + if message.is_empty() { 0 } else { s(8) + draw::text_height(message, fonts.normal, text_w) };
-    let body_h = text_h.max(s(BADGE + 2)) * 96 / dpi as i32;
-    let height = TOP + body_h + 24 + FOOTER;
+        + if message.is_empty() { 0 } else { s(HEADING_GAP) + draw::text_height(message, fonts.normal, text_w) };
+    // Back from pixels to 96 DPI, like the rest of the layout.
+    let body_h = text_h.max(s(BADGE_Y - TOP + BADGE)) * 96 / dpi as i32;
+    let height = TOP + body_h + BODY_GAP + FOOTER;
     let hwnd = super::popup_window(CLASS, super::app_name(), owner, WIDTH, height, dpi);
 
     // Equal-width buttons across the footer, the main action first.
@@ -135,7 +143,7 @@ impl Dialog {
             Icon::Warning => (widgets::ICON_WARNING, p.caution_text, p.caution),
             Icon::Info => (widgets::ICON_INFO, p.accent, theme::mix(p.window, p.accent, if p.dark { 0.25 } else { 0.15 })),
         };
-        let badge = rect(s(PAD), s(TOP + 2), s(BADGE), s(BADGE));
+        let badge = rect(s(PAD), s(BADGE_Y), s(BADGE), s(BADGE));
         draw::round_rect(hdc, badge, s(BADGE / 2), bg, None);
         draw::glyph(hdc, glyph, badge, self.fonts.icon_20, fg, DT_CENTER | DT_VCENTER);
 
@@ -144,7 +152,7 @@ impl Dialog {
         let heading_h = draw::text_height(&self.heading, self.fonts.heading, right - left);
         let heading = RECT { left, top: s(TOP), right, bottom: s(TOP) + heading_h };
         draw::text(hdc, &self.heading, heading, self.fonts.heading, p.text, DT_WORDBREAK);
-        let message = RECT { top: heading.bottom + s(8), bottom: footer_top, ..heading };
+        let message = RECT { top: heading.bottom + s(HEADING_GAP), bottom: footer_top, ..heading };
         draw::text(hdc, &self.message, message, self.fonts.normal, p.text2, DT_WORDBREAK);
     }
 

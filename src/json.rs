@@ -12,8 +12,8 @@ pub enum Json {
 }
 
 impl Json {
-    /// Object member by name. Matched ignoring case, to be forgiving of hand edits (both apps
-    /// write the same PascalCase names).
+    /// Object member by name. Matched ignoring case, to be forgiving of hand edits (the app
+    /// writes PascalCase names, as older versions did).
     pub fn get(&self, key: &str) -> Option<&Json> {
         match self {
             Json::Obj(m) => m.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v),

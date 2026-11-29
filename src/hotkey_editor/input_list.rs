@@ -1,6 +1,6 @@
-//! The hotkey editor's inputs: one row per input with a check box, in
-//! the order the hotkey steps through them. Ticking is the check box's job; clicking a row (or
-//! tabbing to its check box) selects it, for moving it up or down.
+//! The hotkey editor's inputs: one row per input with a check box, in the order the hotkey steps
+//! through them. Ticking is the check box's job; clicking a row (or tabbing to its check box)
+//! selects it, for moving it up or down.
 
 use crate::ffi::*;
 use crate::monitors;
@@ -12,6 +12,7 @@ use std::rc::Rc;
 
 /// The check boxes have ids from this base, plus the row.
 const CHECK_ID: i32 = 400;
+/// Room for every input code there can be (a code is one byte).
 const MAX_ROWS: usize = 256;
 
 // At 96 DPI.
@@ -25,6 +26,7 @@ struct Row {
     check: HWND,
 }
 
+/// The rows, and which one is selected for moving.
 pub struct InputList {
     rows: Vec<Row>,
     selected: Option<usize>,
@@ -38,6 +40,7 @@ pub fn is_check(id: i32, code: u16) -> bool {
     code == BN_CLICKED && (CHECK_ID..CHECK_ID + MAX_ROWS as i32).contains(&id)
 }
 
+/// Creates the (empty) list of inputs.
 pub fn create(parent: HWND, id: i32, fonts: &Rc<Fonts>) -> HWND {
     card_panel::create(parent, id, fonts, InputList { rows: Vec::new(), selected: None, width: 0, row_h: 0 })
 }
@@ -88,6 +91,7 @@ pub fn move_selected(panel: HWND, delta: isize) {
 }
 
 impl InputList {
+    /// Adds a row at the end.
     fn push(&mut self, cx: &Ctx, code: u8, on: bool) {
         let id = CHECK_ID + self.rows.len() as i32;
         // Just the box: the input's name is painted beside it, so clicking that selects the row.
@@ -96,6 +100,7 @@ impl InputList {
         self.rows.push(Row { code, check });
     }
 
+    /// Makes row `i` show input `code`, ticked or not.
     fn show(&mut self, i: usize, code: u8, on: bool) {
         self.rows[i].code = code;
         widgets::set_checked(self.rows[i].check, on);

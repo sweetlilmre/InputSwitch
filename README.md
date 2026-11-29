@@ -105,7 +105,7 @@ When choosing keys:
 - Use **Ctrl**, **Alt** or the **Windows key** with a letter or number, for example **Ctrl + Alt + M**.
 - **Backspace** clears the box if you change your mind.
 - Each combination can only be used once per configuration. If another hotkey already uses it, you're told when you click **Save**.
-- Some **Windows key** combinations are taken by Windows itself. If yours doesn't work, pick another.
+- When you click **Save**, InputSwitch tells you if Windows or another app already uses the combination, and warns you if it's a known Windows shortcut (such as **Win + E**), which would probably never reach InputSwitch.
 
 Use the ▲ ▼ buttons to change the order when stepping through three or more inputs.
 

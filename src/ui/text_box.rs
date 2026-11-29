@@ -41,12 +41,14 @@ impl TextBox {
     /// Puts the box in `frame` (where the parent paints its frame).
     pub fn place(&self, frame: RECT, dpi: u32) {
         let s = |v| super::scale(v, dpi);
+        // The edit box is one line of text high, centred in the frame; the "×" fills the frame's
+        // right end, inset by 4.
         let font = unsafe { SendMessageW(self.edit, WM_GETFONT, 0, 0) } as HFONT;
         let line = draw::text_height("Ag", font, 1000);
-        let clear = RECT { left: frame.right - s(CLEAR_W) - s(4), ..frame.inset(0, s(4)) };
-        let text = RECT { left: frame.left + s(PAD_X), right: clear.left, top: frame.top + (frame.height() - line) / 2, bottom: 0 };
-        super::place(self.edit, text.left, text.top, text.width(), line);
-        super::place_rect(self.clear, RECT { right: frame.right - s(4), ..clear });
+        let clear = RECT { left: frame.right - s(CLEAR_W) - s(4), right: frame.right - s(4), ..frame.inset(0, s(4)) };
+        let left = frame.left + s(PAD_X);
+        super::place(self.edit, left, frame.top + (frame.height() - line) / 2, clear.left - left, line);
+        super::place_rect(self.clear, clear);
     }
 
     /// The edit box's notification: shows or hides the "×" (focused and not empty).
@@ -62,6 +64,8 @@ impl TextBox {
         paint_frame(hdc, frame, dpi, unsafe { GetFocus() } == self.edit);
     }
 
+    /// The fonts changed (after a DPI change). Call [`TextBox::place`] afterwards: the line height
+    /// may have changed.
     pub fn set_font(&self, font: HFONT, fonts: &Fonts) {
         super::set_font(self.edit, font);
         CLEAR_TARGETS.with(|t| {

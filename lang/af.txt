@@ -15,9 +15,11 @@ common.none = (geen)
 
 # ------------------------------------------------------------------------- start-up
 startup.already_running = InputSwitch loop reeds
-startup.already_running_detail = Soek sy ikoon in die kennisgewingarea. Klik daarop om die instellings oop te maak.
+startup.already_running_detail = Soek sy ikoon in die kennisgewingarea. Klik daarop om InputSwitch oop te maak.
 startup.unreadable_settings = Jou instellings kon nie gelees word nie
 startup.unreadable_settings_detail = {error}\n\nInputSwitch sal met nuwe instellings begin.
+
+# Saving the settings file.
 storage.left_as_is = {error}. Die lêer is gelaat soos dit is; veranderinge sal nie hierdie sessie gestoor word nie.
 storage.kept_as_bad = {error}. Die onleesbare lêer is as config.json.bad in {folder} gehou.
 storage.not_saved = {error}. Veranderinge sal nie hierdie sessie gestoor word nie.
@@ -118,7 +120,7 @@ monitors.remove_one_hotkey = Konfigurasies word aan hul monitors herken, dus ver
 monitors.remove_hotkeys = Konfigurasies word aan hul monitors herken, dus verander dit watter opstellings "{name}" pas. Sy {count} sneltoetse sal ook verwyder word.
 monitors.none_connected = Geen van hierdie konfigurasie se monitors is gekoppel nie.
 monitors.reading = Lees tans monitors oor DDC/CI…
-monitors.some_failed = Sommige monitors het nie hul insette gerapporteer nie. Maak seker DDC/CI is in die monitor se kieslys aangeskakel.
+monitors.some_failed = Sommige monitors het nie hul insette gerapporteer nie. Maak seker dat DDC/CI in die monitor se skermkieslys aangeskakel is.
 monitors.detected = Insette bespeur.
 
 # The Hotkeys card.

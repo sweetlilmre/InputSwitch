@@ -28,6 +28,7 @@ pub const LANGUAGES: &[Language] = &[
     Language { code: "af", name: "Afrikaans", source: include_str!("../lang/af.txt") },
 ];
 
+/// The language used when the settings don't name one: English, the first in [`LANGUAGES`].
 pub const DEFAULT: &str = "en";
 
 type Table = HashMap<&'static str, &'static str>;

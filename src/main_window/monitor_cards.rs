@@ -1,6 +1,6 @@
-//! The Monitors list: one card per monitor with an icon, an editable
-//! name box, "model · S/N" details, the inputs as chips (the current one highlighted), a
-//! Connected / Not connected pill, and a delete button.
+//! The Monitors list: one card per monitor with an icon, an editable name box, "model · S/N"
+//! details, the inputs as chips (the current one highlighted), a Connected / Not connected pill,
+//! and a delete button.
 
 use crate::ffi::*;
 use crate::i18n::t;
@@ -9,6 +9,7 @@ use crate::ui::draw::{self, rect, RectExt};
 use crate::ui::theme::{self, Surface};
 use crate::ui::text_box::TextBox;
 use crate::ui::{self, widgets};
+use super::{card_row, MAX_CARDS};
 
 /// What one card shows.
 #[derive(Clone, PartialEq)]
@@ -36,11 +37,10 @@ pub enum Action {
 // The cards' controls have ids from these bases, plus the row.
 const NAME_ID: i32 = 2000;
 const REMOVE_ID: i32 = 2500;
-const MAX_ROWS: usize = 500;
 
 /// Recognises a card control's notification.
 pub fn action(id: i32, code: u16) -> Option<Action> {
-    let row = |base: i32| (base..base + MAX_ROWS as i32).contains(&id).then(|| (id - base) as usize);
+    let row = |base| card_row(id, base);
     match code {
         EN_CHANGE => row(NAME_ID).map(Action::Renaming),
         EN_KILLFOCUS => row(NAME_ID).map(Action::Renamed),
@@ -131,7 +131,7 @@ impl MonitorCards {
                 DestroyWindow(c.remove);
             }
         }
-        for (i, row) in rows.into_iter().take(MAX_ROWS).enumerate() {
+        for (i, row) in rows.into_iter().take(MAX_CARDS).enumerate() {
             let i = i as i32;
             let name = TextBox::create(cx.panel, NAME_ID + i, cx.fonts.bold, &cx.fonts);
             ui::set_text(name.edit, &row.name);
@@ -153,8 +153,8 @@ impl Cards for MonitorCards {
             let top = y + s(PAD_Y);
             c.pill = rect(pill_x, top + (s(NAME_H) - s(PILL_H)) / 2, pill_w, s(PILL_H));
 
-            // Middle: the name box (as wide as its text), the details, then
-            // the chips, wrapping like a WrapPanel.
+            // Middle: the name box (as wide as its text), the details, then the chips, which
+            // wrap onto as many rows as they need.
             let left = s(PAD_X + ICON + ICON_GAP);
             let right = pill_x - s(12);
             let typed = draw::text_width(&ui::get_text(c.name.edit), cx.fonts.bold) + s(24 + 32); // the text, and the clear button
@@ -251,7 +251,7 @@ impl Cards for MonitorCards {
     }
 }
 
-/// Lays chips out in rows from (`left`, `top`), wrapping before `right` like a WrapPanel.
+/// Lays chips out in rows from (`left`, `top`), starting a new row rather than passing `right`.
 /// Returns where each chip goes, and the bottom of the last row.
 fn wrap_chips(cx: &Ctx, chips: &[(String, bool)], left: i32, right: i32, top: i32) -> (Vec<RECT>, i32) {
     let s = |v| cx.s(v);

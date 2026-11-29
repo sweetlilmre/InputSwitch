@@ -24,9 +24,11 @@ common.none = (none)
 
 # ------------------------------------------------------------------------- start-up
 startup.already_running = InputSwitch is already running
-startup.already_running_detail = Look for its icon in the notification area. Click it to open the settings.
+startup.already_running_detail = Look for its icon in the notification area. Click it to open InputSwitch.
 startup.unreadable_settings = Your settings couldn't be read
 startup.unreadable_settings_detail = {error}\n\nInputSwitch will start with fresh settings.
+
+# Saving the settings file.
 storage.left_as_is = {error}. The file was left as it is; changes won't be saved this session.
 storage.kept_as_bad = {error}. The unreadable file was kept as config.json.bad in {folder}.
 storage.not_saved = {error}. Changes won't be saved this session.
@@ -56,10 +58,10 @@ notify.setup = Display setup: {name}
 notify.setup_disabled = This configuration is disabled. Click to configure.
 notify.one_hotkey = 1 hotkey active.
 notify.hotkeys = {count} hotkeys active.
-notify.save_failed = Could not save configuration
+notify.save_failed = Couldn't save the configuration
 notify.switch_failed = Input switch failed
-notify.hotkeys_failed = Some hotkeys could not be registered
-notify.hotkeys_failed_detail = {keys} — probably in use by another application.
+notify.hotkeys_failed = Some hotkeys couldn't be registered
+notify.hotkeys_failed_detail = {keys} — probably in use by another app.
 notify.monitor_missing = Monitor not connected
 notify.monitor_missing_detail = {monitor} is not currently connected to this computer.
 notify.the_monitor = The monitor
@@ -127,14 +129,14 @@ monitors.remove_one_hotkey = Configurations are recognised by their monitors, so
 monitors.remove_hotkeys = Configurations are recognised by their monitors, so this changes which setups "{name}" matches. Its {count} hotkeys will be removed too.
 monitors.none_connected = None of this configuration's monitors are connected.
 monitors.reading = Reading monitors over DDC/CI…
-monitors.some_failed = Some monitors did not report their inputs. Check DDC/CI is on in the monitor's menu.
+monitors.some_failed = Some monitors did not report their inputs. Check that DDC/CI is enabled in the monitor's on-screen menu.
 monitors.detected = Inputs detected.
 
 # The Hotkeys card.
 hotkeys.empty = No hotkeys yet. Add one to switch a monitor's input from the keyboard.
 hotkeys.removed_monitor = (removed monitor)
 hotkeys.no_monitors = No monitors in this configuration
-hotkeys.no_monitors_detail = Connect a monitor and use Add connected before adding a hotkey.
+hotkeys.no_monitors_detail = Connect a monitor and use "Add connected" before adding a hotkey.
 hotkeys.remove = Remove {hotkey}?
 hotkeys.remove_detail = The hotkey for {monitor} ({action}) will be removed.
 hotkeys.not_connected = That monitor is not connected.

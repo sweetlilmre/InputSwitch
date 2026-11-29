@@ -42,16 +42,16 @@ Releases are **built once**. Every merge to `main` packages the release files, a
 
 **To cut a release:**
 
-1. In a pull request, bump `version` in `Cargo.toml` (e.g. `0.2.0` → `0.3.0`) and merge it once CI passes.
+1. In a pull request, bump `version` in `Cargo.toml` (e.g. `0.3.0` → `0.4.0`) and merge it once CI passes.
 2. Wait for CI on `main` to pass for the merge commit.
 3. Tag the merge commit and push the tag:
    ```
    git checkout main && git pull
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v0.4.0
+   git push origin v0.4.0
    ```
 
-Tags must be plain `vMAJOR.MINOR.PATCH`. The release is a full release marked **Latest**. To make one a pre-release, edit it on GitHub afterwards and tick **Set as a pre-release**. Suffixed tags such as `v0.2.0-beta.1` are refused, because the version is built into the files when they land on `main`, before any tag exists.
+Tags must be plain `vMAJOR.MINOR.PATCH`. The release is a full release marked **Latest**. To make one a pre-release, edit it on GitHub afterwards and tick **Set as a pre-release**. Suffixed tags such as `v0.4.0-beta.1` are refused, because the version is built into the files when they land on `main`, before any tag exists.
 
 **On every push to `main`**, CI (see [Tests and CI](#tests-and-ci)) builds the exe for **x64** and **Arm64**, and launch-tests the x64 one. It then zips both with `SHA256SUMS.txt`, and keeps them on the run as the `release-files` artifact for **90 days**.
 
@@ -61,7 +61,9 @@ Tags must be plain `vMAJOR.MINOR.PATCH`. The release is a full release marked **
 2. finds the successful CI run on `main` for the tagged commit, and stops if there isn't one;
 3. downloads that run's `release-files`;
 4. checks both zips are present, the checksums match, and each exe's version stamp is exactly `<version>+<tagged commit>`;
-5. creates the GitHub release with generated release notes, the zips and `SHA256SUMS.txt`.
+5. creates the GitHub release with the zips, `SHA256SUMS.txt` and generated notes (merged pull requests and a link to the full changelog).
+
+Write the release notes afterwards, in Markdown, and put them on the release with `gh release edit v0.4.0 --notes-file notes.md`.
 
 This takes about a minute. If it stops, the error says why. The usual causes are:
 
@@ -75,7 +77,7 @@ This takes about a minute. If it stops, the error says why. The usual causes are
 | `InputSwitch-<version>-win-arm64.zip` | Arm laptops (e.g. Snapdragon). |
 | `SHA256SUMS.txt` | Checksums for the zips. |
 
-To redo a release, delete the release and its tag (`gh release delete v0.2.0 --cleanup-tag --yes` and `git tag -d v0.2.0`), then tag again.
+To redo a release, delete the release and its tag (`gh release delete v0.4.0 --cleanup-tag --yes` and `git tag -d v0.4.0`), then tag again.
 
 Keep the repository private or internal to the company's GitHub organisation, so releases are only visible to colleagues. Check with the AI Engineering team before making it more widely available.
 
@@ -85,7 +87,7 @@ Neither kind of test needs monitors, and neither changes anything on the machine
 
 | Test | What it checks | Run locally |
 |---|---|---|
-| **Unit tests** (`#[cfg(test)]` modules in `src/`) | Capabilities parsing (with real Dell strings), EDID parsing, setup matching, hotkey names, and the settings file (round trip, older files, encodings, JSON edge cases). | `cargo test --release` |
+| **Unit tests** (`#[cfg(test)]` modules in `src/`) | Capabilities parsing (with real Dell strings), EDID parsing, setup matching, hotkey names, the settings file (round trip, older files, encodings, JSON edge cases), and the language files (see [Translations](#translations)). | `cargo test --release` |
 | **Launch** (`tests/launch-smoke.ps1`) | Starts the real exe. `--diagnose` writes a report; `--settings` opens the main window and it renders (found through UI Automation); no error dialog appears; the app stays up. Saves the report, plus a screenshot if `-Capture` points at WindowCapture (CI doesn't use this). | `pwsh tests/launch-smoke.ps1 -Exe target\release\InputSwitch.exe` |
 
 The launch test sets `INPUTSWITCH_CONFIG_DIR` to a throwaway folder. The app then uses that folder for its settings, and a separate single-instance lock, so the test never touches your real settings and runs fine while your own copy is in the tray. It never switches an input.
@@ -94,7 +96,7 @@ The **CI** workflow (`.github/workflows/ci.yml`) runs on every pull request to `
 
 1. clippy (warnings are errors) and the unit tests;
 2. builds the **x64** exe and launch-tests it;
-3. on pushes to `main` only: also builds the **Arm64** exe, zips both with checksums, and keeps them as the `release-files` artifact (see [Versioning and releases](#versioning-and-releases)).
+3. on pushes to `main` only: also builds the **Arm64** exe, zips both with checksums, and keeps them as the `release-files` artifact (see [Versioning and releases](#versioning-and-releases)). To test this step on another branch, run the workflow by hand (**Actions → CI → Run workflow**) with **package** ticked.
 
 Apart from the release files, nothing is uploaded; everything is in the run log. If a launch check fails, the test prints the diagnostic report into the log.
 
@@ -173,7 +175,7 @@ A binding with one input sets that input. With several inputs, it reads the curr
 - **Light and dark.** The palette follows Windows' app mode and accent colour, live, unless the `Theme` setting overrides it. Title bars use a documented DWM attribute; dark scroll bars, edit boxes and menus use uxtheme functions exported only by ordinal (the ones Explorer uses). If those are missing, those controls stay light.
 - **Per-monitor DPI.** Layout is written at 96 DPI and scaled; fonts are recreated when a window moves to a monitor with a different DPI.
 - **Background work.** DDC/CI is slow, so reading inputs, detecting capabilities and switching run on threads. They report back through a mailbox (`ui::Mailbox`): a queue plus a posted window message, with a generation number so results meant for a window that has since closed are dropped.
-- **Window state** lives in a thread-local slot that's lent out for one message at a time (`ui::Slot`). Messages that arrive while it's lent out, such as those a window sends itself while changing its own controls, skip the window's handling.
+- **Window state** lives in a thread-local slot that's lent out for one message at a time (`ui::Slot`). Messages that arrive while it's lent out, such as those a window sends itself while changing its own controls, skip the window's handling. Painting can't be skipped, so what the main window's background and configurations list are drawn from is kept in separate snapshots that are always readable, even while a dialog opened from the window is showing.
 - **The main window saves as you go.** There's no draft and no Save button. After every change, it posts a copy of the configuration to the tray, which saves it, re-matches the active configuration, and re-registers the hotkeys. Typed names are committed shortly after typing stops, and on close. While the window is open, the tray doesn't create new configurations or show "setup changed" notifications, so the list doesn't change under the user; that happens when it closes. Registration failures are only reported when they change, not on every edit.
 
 ## The settings file

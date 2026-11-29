@@ -1,6 +1,5 @@
-//! The hotkey editor: a modal window to choose the monitor, record
-//! the key combination ([`key_box`], Win key included) and pick the inputs ([`input_list`]) to
-//! switch between.
+//! The hotkey editor: a modal window to choose the monitor, record the key combination
+//! ([`key_box`], Win key included) and pick the inputs ([`input_list`]) to switch between.
 
 mod input_list;
 mod key_box;
@@ -174,6 +173,11 @@ unsafe extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
         WM_COMMAND => {
             if hiword(w) == BN_CLICKED && l != 0 {
                 widgets::clicked(l as HWND);
+            }
+            // Enter on a button presses it. Done here, not in `command`: the button's click comes
+            // straight back to this window, and must find the editor free to handle it.
+            if loword(w) as i32 == IDOK && ui::click_focused_button(h) {
+                return 0;
             }
             with(|e| e.command(loword(w) as i32, hiword(w)));
             return 0;
@@ -356,12 +360,8 @@ impl Editor {
                 self.c.code.on_command(code);
                 self.repaint(self.frames.code);
             }
-            // Enter: presses the focused button, or else saves.
-            (IDOK, _) => {
-                if !ui::click_focused_button(self.hwnd) {
-                    self.accept();
-                }
-            }
+            // Enter anywhere but on a button (those are pressed in wndproc).
+            (IDOK, _) => self.accept(),
             (IDCANCEL, _) => self.result = Some(None),
             _ => {}
         }

@@ -35,6 +35,7 @@ static MAIL: Mailbox<Event> = Mailbox::new();
 /// The message Explorer broadcasts when it restarts (the icon must be added again).
 static TASKBAR_CREATED: AtomicU32 = AtomicU32::new(0);
 
+/// Tells the tray something, from any thread. It's handled once the tray is free.
 pub fn post(event: Event) {
     MAIL.post(event);
 }
@@ -82,6 +83,8 @@ fn with<R>(f: impl FnOnce(&mut Tray) -> R) -> Option<R> {
     TRAY.with(|t| t.with(f))
 }
 
+/// Runs the app until it exits, opening the main window first if `open_main_window`. Returns
+/// the exit code.
 pub fn run(open_main_window: bool) -> i32 {
     ui::register_class(CLASS, wndproc, false, 0);
     let hwnd = unsafe {
@@ -115,8 +118,9 @@ pub fn run(open_main_window: bool) -> i32 {
     let mut msg: MSG = zeroed();
     unsafe {
         while GetMessageW(&mut msg, 0, 0, 0) > 0 {
-            let s = main_window::hwnd();
-            if s != 0 && IsDialogMessageW(s, &mut msg) != 0 {
+            // Tab and Enter work in the main window as in a dialog.
+            let main = main_window::hwnd();
+            if main != 0 && IsDialogMessageW(main, &mut msg) != 0 {
                 continue;
             }
             TranslateMessage(&msg);
@@ -390,7 +394,7 @@ impl Tray {
         });
     }
 
-    // -------------------------------------------------------------------------------- settings
+    // -------------------------------------------------------------------------------- main window
 
     /// Opens the main window on the active configuration, or brings it forward and selects that.
     fn open_on_active(&mut self) {
@@ -554,7 +558,7 @@ impl Tray {
                 let _ = std::fs::create_dir_all(&dir);
                 let _ = std::process::Command::new("explorer.exe").arg(dir).spawn();
             }
-            MenuAction::Exit => {}
+            MenuAction::Exit => {} // handled by show_menu, outside the tray's state
         }
     }
 }

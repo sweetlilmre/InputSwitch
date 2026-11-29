@@ -256,6 +256,15 @@ const ID_HOTKEYS: i32 = 108;
 const ID_ADD_HOTKEY: i32 = 109;
 const ID_SETTINGS: i32 = 110;
 
+/// The most cards either list shows. A card's controls take ids from a base plus the card's row,
+/// so each base is this far from the next.
+const MAX_CARDS: usize = 500;
+
+/// The row of the card that control `id` is on, if it's one of the controls numbered from `base`.
+fn card_row(id: i32, base: i32) -> Option<usize> {
+    (base..base + MAX_CARDS as i32).contains(&id).then(|| (id - base) as usize)
+}
+
 impl MainWindow {
     /// A control's notification. Returns true if the window should close.
     fn command(&mut self, id: i32, code: u16) -> bool {

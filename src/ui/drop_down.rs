@@ -14,6 +14,9 @@ const GAP: i32 = 2;
 const PAD: i32 = 5;
 const ITEM_H: i32 = 40;
 const ITEM_INSET: i32 = 4;
+/// The space above and below each item's highlight. The items still answer to the mouse across
+/// it, so there's no dead strip between them.
+const ITEM_GAP: i32 = 2;
 const TEXT_X: i32 = 13;
 
 /// A drop-down field showing `text` (the current choice). Its parent shows the choices with
@@ -49,7 +52,7 @@ pub fn choose(field: HWND, choices: &[String], current: Option<usize>) -> Option
         return None;
     }
     super::register_class(CLASS, wndproc, false, CS_DROPSHADOW);
-    let dpi = unsafe { GetDpiForWindow(field) }.max(96);
+    let dpi = super::dpi_of(field);
     let s = |v| super::scale(v, dpi);
     let mut r = RECT::default();
     unsafe { GetWindowRect(field, &mut r) };
@@ -89,13 +92,14 @@ impl List {
     fn item(&self, i: usize) -> RECT {
         let s = |v| super::scale(v, self.dpi);
         let width = draw::client_rect(self.hwnd).width();
-        rect(0, s(PAD) + i as i32 * s(ITEM_H), width, s(ITEM_H)).inset(s(ITEM_INSET), s(2))
+        rect(0, s(PAD) + i as i32 * s(ITEM_H), width, s(ITEM_H)).inset(s(ITEM_INSET), s(ITEM_GAP))
     }
 
     fn item_at(&self, x: i32, y: i32) -> Option<usize> {
+        let gap = super::scale(ITEM_GAP, self.dpi);
         (0..self.choices.len()).find(|&i| {
             let r = self.item(i);
-            x >= r.left && x < r.right && y >= r.top - super::scale(2, self.dpi) && y < r.bottom + super::scale(2, self.dpi)
+            x >= r.left && x < r.right && y >= r.top - gap && y < r.bottom + gap
         })
     }
 
@@ -136,11 +140,6 @@ impl List {
     }
 }
 
-/// The mouse position in a mouse message, relative to the list.
-fn point(l: LPARAM) -> (i32, i32) {
-    ((l & 0xFFFF) as i16 as i32, ((l >> 16) & 0xFFFF) as i16 as i32)
-}
-
 unsafe extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match m {
         WM_ERASEBKGND => return 1,
@@ -157,12 +156,12 @@ unsafe extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
             SetCapture(h);
         }
         WM_MOUSEMOVE => {
-            let (x, y) = point(l);
+            let (x, y) = super::mouse_point(l);
             with(|list| list.set_hot(list.item_at(x, y)));
             return 0;
         }
         WM_LBUTTONDOWN => {
-            let (x, y) = point(l);
+            let (x, y) = super::mouse_point(l);
             with(|list| {
                 if list.item_at(x, y).is_none() {
                     list.result = Some(None); // a click outside the items
@@ -171,7 +170,7 @@ unsafe extern "system" fn wndproc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
             return 0;
         }
         WM_LBUTTONUP => {
-            let (x, y) = point(l);
+            let (x, y) = super::mouse_point(l);
             with(|list| {
                 if let Some(i) = list.item_at(x, y) {
                     list.result = Some(Some(i));
