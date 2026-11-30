@@ -255,6 +255,13 @@ pub fn label(parent: HWND, text: &str, font: HFONT, surface: theme::Surface, sec
     h
 }
 
+/// A label whose text wraps onto as many lines as its width needs (see [`text_height`]).
+pub fn wrapping_label(parent: HWND, text: &str, font: HFONT, surface: theme::Surface, secondary: bool) -> HWND {
+    let h = child(parent, "STATIC", text, SS_NOPREFIX, 0, 0, font);
+    theme::set_surface(h, surface, secondary);
+    h
+}
+
 /// A borderless single-line edit box (it sits inside a painted frame).
 pub fn edit(parent: HWND, id: i32, font: HFONT) -> HWND {
     let h = child(parent, "EDIT", "", ES_AUTOHSCROLL | WS_TABSTOP, 0, id, font);
@@ -281,6 +288,14 @@ pub fn text_width(h: HWND) -> i32 {
     let font = unsafe { SendMessageW(h, WM_GETFONT, 0, 0) } as HFONT;
     let dpi = dpi_of(h) as i32;
     (draw::text_width(&get_text(h), font) * 96 + dpi - 1) / dpi // rounded up, so the text fits
+}
+
+/// The height a control's text needs, wrapped to `width`, in its own font. Both at 96 DPI.
+pub fn text_height(h: HWND, width: i32) -> i32 {
+    let font = unsafe { SendMessageW(h, WM_GETFONT, 0, 0) } as HFONT;
+    let dpi = dpi_of(h);
+    let height = draw::text_height(&get_text(h), font, scale(width, dpi)) * 96;
+    (height + dpi as i32 - 1) / dpi as i32 // rounded up, so no line is cut off
 }
 
 pub fn get_text(h: HWND) -> String {

@@ -31,7 +31,8 @@ const NAV_W: i32 = 236;
 const MARGIN: i32 = 24;
 const BANNER_Y: i32 = 64;
 const BANNER_H: i32 = 46;
-/// The Monitors and Hotkeys cards: a title and subtitle, then the cards.
+/// The Monitors and Hotkeys cards: a title and a one-line subtitle, then the cards. A subtitle
+/// that wraps makes its header taller.
 const CARD_HEADER: i32 = 66;
 const CARD_PAD: i32 = 16;
 /// What the Monitors card leaves for the Hotkeys card, at least.
@@ -167,12 +168,12 @@ pub(super) fn create_controls(h: HWND, f: &Rc<Fonts>) -> Controls {
         status: label(banner, false),
         enabled: widgets::checkbox(h, "", ID_ENABLED, f, banner),
         monitors_label: label(Card, false),
-        monitors_hint: label(Card, true),
+        monitors_hint: ui::wrapping_label(h, "", n, Card, true),
         detect: widgets::button(h, "", ID_DETECT, Some(widgets::ICON_REFRESH), f, Card),
         add_connected: widgets::button(h, "", ID_ADD_CONNECTED, Some(widgets::ICON_ADD), f, Card),
         monitors: monitor_cards::create(h, ID_MONITORS, f),
         hotkeys_label: label(Card, false),
-        hotkeys_hint: label(Card, true),
+        hotkeys_hint: ui::wrapping_label(h, "", n, Card, true),
         add_hotkey: widgets::accent_button(h, "", ID_ADD_HOTKEY, Some(widgets::ICON_ADD), f, Card),
         hotkeys: hotkey_cards::create(h, ID_HOTKEYS, f),
         activity: label(Layer, true),
@@ -279,34 +280,38 @@ impl MainWindow {
         let width = right - left;
         let gap = 16;
         let (cx, cw) = (left + CARD_PAD, width - 2 * CARD_PAD);
-        // The cards' height depends on the width, so that's set first, keeping the panel's
-        // height (resizing it when nothing has changed would repaint every card).
-        let card_height = |panel: HWND, y: i32, max: i32| {
-            let sc = |v: i32| ui::scale(v, self.dpi);
-            ui::place(panel, sc(cx), sc(y + CARD_HEADER), sc(cw), window_height(panel));
-            (CARD_HEADER + card_panel_height(panel) + CARD_PAD).min(max)
-        };
-        // A card's title and subtitle, with its buttons (rightmost last) along the right.
-        let header = |y: i32, title: HWND, subtitle: HWND, buttons: &[(HWND, i32)]| {
-            let buttons_w: i32 = buttons.iter().map(|(_, bw)| bw + 8).sum();
-            self.place(title, cx, y + 12, cw - buttons_w - 10, 26);
-            self.place(subtitle, cx, y + 40, cw - buttons_w - 10, LABEL_H);
+        // A card's title and subtitle, with its buttons (rightmost last) along the right. The
+        // subtitle wraps if it doesn't fit beside the buttons. Returns the header's height.
+        let header = |y: i32, title: HWND, subtitle: HWND, buttons: &[HWND]| {
+            let widths: Vec<i32> = buttons.iter().map(|&b| widgets::natural_width(b).max(110)).collect();
+            let buttons_w: i32 = widths.iter().map(|bw| bw + 8).sum();
+            let text_w = cw - buttons_w - 10;
+            let subtitle_h = ui::text_height(subtitle, text_w).max(LABEL_H);
+            self.place(title, cx, y + 12, text_w, 26);
+            self.place(subtitle, cx, y + 40, text_w, subtitle_h);
             let mut x = cx + cw - buttons_w + 8;
-            for &(button, bw) in buttons {
+            for (&button, &bw) in buttons.iter().zip(&widths) {
                 self.place(button, x, y + 16, bw, BUTTON_H);
                 x += bw + 8;
             }
+            CARD_HEADER - LABEL_H + subtitle_h
+        };
+        // The cards' height depends on the width, so that's set first, keeping the panel's
+        // height (resizing it when nothing has changed would repaint every card).
+        let card_height = |panel: HWND, y: i32, header_h: i32, max: i32| {
+            let sc = |v: i32| ui::scale(v, self.dpi);
+            ui::place(panel, sc(cx), sc(y + header_h), sc(cw), window_height(panel));
+            (header_h + card_panel_height(panel) + CARD_PAD).min(max)
         };
 
-        let monitors_h = card_height(c.monitors, top, end - top - gap - HOTKEYS_MIN).max(CARD_HEADER + 60);
-        let button_w = |b: HWND| widgets::natural_width(b).max(110);
-        header(top, c.monitors_label, c.monitors_hint, &[(c.detect, button_w(c.detect)), (c.add_connected, button_w(c.add_connected))]);
-        self.place(c.monitors, cx, top + CARD_HEADER, cw, monitors_h - CARD_HEADER - CARD_PAD);
+        let header_h = header(top, c.monitors_label, c.monitors_hint, &[c.detect, c.add_connected]);
+        let monitors_h = card_height(c.monitors, top, header_h, end - top - gap - HOTKEYS_MIN).max(header_h + 60);
+        self.place(c.monitors, cx, top + header_h, cw, monitors_h - header_h - CARD_PAD);
 
         let hy = top + monitors_h + gap;
-        let hotkeys_h = card_height(c.hotkeys, hy, end - hy).max(CARD_HEADER + 50);
-        header(hy, c.hotkeys_label, c.hotkeys_hint, &[(c.add_hotkey, button_w(c.add_hotkey))]);
-        self.place(c.hotkeys, cx, hy + CARD_HEADER, cw, hotkeys_h - CARD_HEADER - CARD_PAD);
+        let header_h = header(hy, c.hotkeys_label, c.hotkeys_hint, &[c.add_hotkey]);
+        let hotkeys_h = card_height(c.hotkeys, hy, header_h, end - hy).max(header_h + 50);
+        self.place(c.hotkeys, cx, hy + header_h, cw, hotkeys_h - header_h - CARD_PAD);
 
         [self.scaled_rect(left, top, width, monitors_h), self.scaled_rect(left, hy, width, hotkeys_h)]
     }
